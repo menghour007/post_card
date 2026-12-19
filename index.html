@@ -7,7 +7,7 @@
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Great+Vibes&family=Dancing+Script:wght@500;700&family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=Caveat:wght@500;700&family=Kantumruy+Pro:wght@400;600&family=Battambang:wght@400;700&family=Moul&family=Dangrek&family=Koulen&family=Pacifico&family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<link crossorigin="anonymous" href="https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Great+Vibes&family=Dancing+Script:wght@500;700&family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=Caveat:wght@500;700&family=Kantumruy+Pro:wght@400;600&family=Battambang:wght@400;700&family=Moul&family=Dangrek&family=Koulen&family=Pacifico&family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
 <style id="pageStyle">@page{size:A4 portrait;margin:0}</style>
 <style>
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -60,6 +60,7 @@
     <span id="sizeTag" class="hidden sm:inline text-xs px-2 py-0.5 rounded-full bg-red-50 text-red-700 border border-red-100">A6 card · 4 per A4</span>
     <div class="ml-auto flex gap-2">
       <button id="resetBtn" class="px-3 py-2 text-sm rounded-lg border border-stone-300 hover:bg-stone-50">Reset</button>
+      <button id="pdfBtn" class="px-4 py-2 text-sm rounded-lg bg-stone-800 text-white hover:bg-stone-900 shadow">⬇ Save PDF</button>
       <button id="printBtn" class="px-4 py-2 text-sm rounded-lg bg-red-700 text-white hover:bg-red-800 shadow">🖨 Print A4</button>
     </div>
   </header>
@@ -669,7 +670,7 @@ function render(){save();const d=state,L=layout(d),land=L.land,cw=L.cw,ch=L.ch;
    :`<div class="slotw" data-drop="${key}"><div class="slot-empty"><span style="font-size:7mm">＋</span>Drop a card here</div></div>`};
  const palette=d.customOn?`<div class="no-print mb-5 p-3 rounded-xl bg-white border border-stone-200 space-y-2">
   <div class="flex flex-wrap items-center gap-2 text-xs"><b class="text-red-800">Custom layout</b><span class="text-stone-500">Drag a card below onto any slot · drag a slot onto another slot to swap · ✕ empties a slot</span>
-   <span class="ml-auto flex gap-1"><button data-cact="style" class="px-2 py-1 rounded-md border border-stone-300">All slots = current design</button><button data-cact="add" class="px-2 py-1 rounded-md bg-red-700 text-white">+ Page</button><button data-cact="del" class="px-2 py-1 rounded-md border border-stone-300">− Last page</button><button data-cact="fill" class="px-2 py-1 rounded-md border border-stone-300">Fill empty with Card #1</button><button data-cact="auto" class="px-2 py-1 rounded-md border border-stone-300">Reset to auto</button></span></div>
+   <span class="ml-auto flex gap-1"><button data-pdf class="px-2 py-1 rounded-md bg-stone-800 text-white">⬇ Save PDF</button><button data-cact="style" class="px-2 py-1 rounded-md border border-stone-300">All slots = current design</button><button data-cact="add" class="px-2 py-1 rounded-md bg-red-700 text-white">+ Page</button><button data-cact="del" class="px-2 py-1 rounded-md border border-stone-300">− Last page</button><button data-cact="fill" class="px-2 py-1 rounded-md border border-stone-300">Fill empty with Card #1</button><button data-cact="auto" class="px-2 py-1 rounded-md border border-stone-300">Reset to auto</button></span></div>
   <div class="text-[11px] font-semibold text-stone-500">Designs – drag onto a slot to change its style</div>
   <div class="flex gap-2 overflow-x-auto pb-1">${Object.values(TPL).map(t=>{const dd=slotDesign(t.id);return `<div class="chip shrink-0 text-center" draggable="true" data-tdrag="${t.id}" title="${esc(t.name)}"><div class="zwrap rounded ring-1 ring-stone-200 pointer-events-none" style="--w:${cw}mm;--h:${ch}mm;--z:${(land?62:44)/(cw*3.7795)}"><div class="zin" style="width:${cw}mm;height:${ch}mm">${cardEl({to:'',msg:'',from:''},'front',dd)}</div></div><div class="text-[10px] mt-0.5 w-[64px] truncate">${esc(t.name)}</div></div>`}).join('')}</div>
   <div class="text-[11px] font-semibold text-stone-500">Messages – drag onto a slot</div>
@@ -770,6 +771,28 @@ document.addEventListener('click',e=>{const x=e.target.closest('[data-clear]');i
  if(a.dataset.cact==='fill')C.forEach(p=>p.forEach((v,j)=>{if(v==null)p[j]=0}));
  if(a.dataset.cact==='auto'){state.custom=autoIdx(state,per);state.customT=null}
  render()});
+/* save as PDF */
+const loadJS=src=>new Promise((ok,no)=>{if(document.querySelector(`script[src="${src}"]`))return ok();const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=no;document.head.appendChild(e)});
+let pdfBusy=false;
+async function savePDF(){if(pdfBusy)return;pdfBusy=true;const btns=document.querySelectorAll('#pdfBtn,[data-pdf]'),lbl=t=>btns.forEach(b=>b.textContent=t);
+ const prevView=state.view;
+ try{lbl('Loading…');
+  await loadJS('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+  await loadJS('https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js');
+  if(state.view!=='sheet'){state.view='sheet';render()}
+  if(document.fonts)await document.fonts.ready;
+  const L=layout(state),sheets=[...document.querySelectorAll('#sheetView .sheet')];
+  if(!sheets.length)throw new Error('no pages');
+  const pdf=new jspdf.jsPDF({orientation:L.pageLand?'l':'p',unit:'mm',format:'a4',compress:true});
+  const skip=n=>!(n.classList&&(n.classList.contains('slot-tag')||n.classList.contains('slot-x')||n.classList.contains('slot-empty')));
+  for(let i=0;i<sheets.length;i++){lbl(`Page ${i+1}/${sheets.length}…`);
+   const el=sheets[i],img=await htmlToImage.toJpeg(el,{quality:.95,pixelRatio:3,backgroundColor:'#fff',filter:skip,width:el.offsetWidth,height:el.offsetHeight,style:{transform:'none'}});
+   if(i)pdf.addPage('a4',L.pageLand?'l':'p');pdf.addImage(img,'JPEG',0,0,L.sw,L.sh)}
+  const dt=new Date().toISOString().slice(0,10);pdf.save(`neati-cards-${state.size||'A6'}-${dt}.pdf`);
+ }catch(err){console.error(err);if(confirm('Could not build the PDF directly here. Open the print dialog instead? (choose "Save as PDF" as printer)'))window.print()}
+ finally{if(prevView!==state.view){state.view=prevView;render()}pdfBusy=false;lbl('⬇ Save PDF')}}
+$('#pdfBtn').onclick=savePDF;
+document.addEventListener('click',e=>{if(e.target.closest('[data-pdf]'))savePDF()});
 $('#resetPos').onclick=()=>{if(state.offsets)delete state.offsets[posKey()];render()};
 $('#printBtn').onclick=()=>{(document.fonts?document.fonts.ready:Promise.resolve()).then(()=>window.print())};
 $('#resetBtn').onclick=()=>{if(confirm('Reset all designs and messages to default?')){state=structuredClone(DEFAULT);syncInputs();renderTpl();renderList();render()}};
